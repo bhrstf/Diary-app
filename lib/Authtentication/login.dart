@@ -1,6 +1,7 @@
 import 'package:buku_diary/Authtentication/signup.dart';
 import 'package:buku_diary/JsonModels/users.dart';
 import 'package:buku_diary/SQLite/sqlite.dart';
+import 'package:buku_diary/Views/home.dart';
 import 'package:buku_diary/Views/notes.dart';
 import 'package:flutter/material.dart';
 
@@ -34,7 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
       //If login is correct, then goto notes
       if (!mounted) return;
       Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (context) => const Notes()));
+          context, MaterialPageRoute(builder: (context) => const HomePage()));
     } else {
       //If not, true the bool value to show error message
       setState(() {

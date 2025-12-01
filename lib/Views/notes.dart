@@ -1,10 +1,10 @@
 import 'package:buku_diary/JsonModels/note_model.dart';
 import 'package:buku_diary/SQLite/sqlite.dart';
 import 'package:buku_diary/Views/create_note.dart';
+import 'package:buku_diary/Views/detail_page.dart';
+import 'package:buku_diary/Views/home.dart'; // Import the HomePage
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-
-
 
 class Notes extends StatefulWidget {
   const Notes({super.key});
@@ -24,13 +24,13 @@ class _NotesState extends State<Notes> {
 
   @override
   void initState() {
+    super.initState();
     handler = DatabaseHelper();
     notes = handler.getNotes();
 
     handler.initDB().whenComplete(() {
       notes = getAllNotes();
     });
-    super.initState();
   }
 
   Future<List<NoteModel>> getAllNotes() {
@@ -38,7 +38,6 @@ class _NotesState extends State<Notes> {
   }
 
   //Search method here
-  //First we have to create a method in Database helper class
   Future<List<NoteModel>> searchNote() {
     return handler.searchNotes(keyword.text);
   }
@@ -53,169 +52,186 @@ class _NotesState extends State<Notes> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-    
-        floatingActionButton: FloatingActionButton(
-
-          onPressed: () {
-            //We need call refresh method after a new note is created
-            //Now it works properly
-            //We will do delete now
-            Navigator.push(context,
-                    MaterialPageRoute(builder: (context) => const CreateNote()))
-                .then((value) {
-              if (value) {
-                //This will be called
-                _refresh();
-              }
-            });
-          },
-          child: const Icon(Icons.add),
-          
-        ),
-        body: Container(
-          child: Column(
-            children: [
-              //Search Field here
-              const SizedBox(height: 50,),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                margin: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                    color: Colors.grey.withOpacity(.2),
-                    borderRadius: BorderRadius.circular(8)),
-                child: TextFormField(
-                  controller: keyword,
-                  onChanged: (value) {
-                    //When we type something in textfield
-                    if (value.isNotEmpty) {
-                      setState(() {
-                        notes = searchNote();
-                      });
-                    } else {
-                      setState(() {
-                        notes = getAllNotes();
-                      });
-                    }
-                  },
-                  decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      icon: Icon(Icons.search),
-                      hintText: "Search"),
-                ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(context,
+                  MaterialPageRoute(builder: (context) => const CreateNote()))
+              .then((value) {
+            if (value) {
+              _refresh();
+            }
+          });
+        },
+        child: const Icon(Icons.add),
+        tooltip: 'Add Note',
+      ),
+      body: Container(
+        child: Column(
+          children: [
+            const SizedBox(height: 50),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              margin: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                  color: Colors.grey.withOpacity(.2),
+                  borderRadius: BorderRadius.circular(8)),
+              child: TextFormField(
+                controller: keyword,
+                onChanged: (value) {
+                  if (value.isNotEmpty) {
+                    setState(() {
+                      notes = searchNote();
+                    });
+                  } else {
+                    setState(() {
+                      notes = getAllNotes();
+                    });
+                  }
+                },
+                decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    icon: Icon(Icons.search),
+                    hintText: "Search"),
               ),
-              Expanded(
-                child: FutureBuilder<List<NoteModel>>(
-                  future: notes,
-                  builder: (BuildContext context,
-                      AsyncSnapshot<List<NoteModel>> snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const CircularProgressIndicator();
-                    } else if (snapshot.hasData && snapshot.data!.isEmpty) {
-                      return const Center(child: Text("No data"));
-                    } else if (snapshot.hasError) {
-                      return Text(snapshot.error.toString());
-                    } else {
-                      final items = snapshot.data ?? <NoteModel>[];
-                      return ListView.builder(
-                          itemCount: items.length,
-                          itemBuilder: (context, index) {
-                            return ListTile(
-                              subtitle: Text(DateFormat("yMd").format(
-                                  DateTime.parse(items[index].createdAt))),
-                              title: Text(items[index].noteTitle),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.delete),
-                                onPressed: () {
-                                  //We call the delete method in database helper
-                                  db
-                                      .deleteNote(items[index].noteId!)
-                                      .whenComplete(() {
-                                    //After success delete , refresh notes
-                                    //Done, next step is update notes
-                                    _refresh();
-                                  });
-                                },
+            ),
+            Expanded(
+              child: FutureBuilder<List<NoteModel>>(
+                future: notes,
+                builder: (BuildContext context, AsyncSnapshot<List<NoteModel>> snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  } else if (snapshot.hasData && snapshot.data!.isEmpty) {
+                    return const Center(child: Text("No data"));
+                  } else if (snapshot.hasError) {
+                    return Center(child: Text(snapshot.error.toString()));
+                  } else {
+                    final items = snapshot.data ?? <NoteModel>[];
+                    return GridView.builder(
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2, // 2 columns
+                        crossAxisSpacing: 10, // Space between columns
+                        mainAxisSpacing: 10, // Space between rows
+                        childAspectRatio: 0.8, // Adjust the aspect ratio (width/height) of each card
+                      ),
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        return Card(
+                          elevation: 5,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: InkWell(
+                            onTap: () {
+                              // Navigasi ke halaman NoteDetailPage
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => NoteDetailPage(note: items[index]),
+                                ),
+                              );
+                            },
+                            child: Card(
+                              margin: const EdgeInsets.all(8),
+                              elevation: 5,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                              onTap: () {
-                                //When we click on note
-                                setState(() {
-                                  title.text = items[index].noteTitle;
-                                  content.text = items[index].noteContent;
-                                });
-                                showDialog(
-                                    context: context,
-                                    builder: (context) {
-                                      return AlertDialog(
-                                        actions: [
-                                          Row(
-                                            children: [
-                                              TextButton(
-                                                onPressed: () {
-                                                  //Now update method
-                                                  db
-                                                      .updateNote(
-                                                          title.text,
-                                                          content.text,
-                                                          items[index].noteId)
-                                                      .whenComplete(() {
-                                                    //After update, note will refresh
-                                                    _refresh();
-                                                    Navigator.pop(context);
-                                                  });
-                                                },
-                                                child: const Text("Update"),
-                                              ),
-                                              TextButton(
-                                                onPressed: () {
-                                                  Navigator.pop(context);
-                                                },
-                                                child: const Text("Cancel"),
-                                              ),
-                                            ],
+                              child: Stack(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          items[index].noteTitle,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
                                           ),
-                                        ],
-                                        title: const Text("Update note"),
-                                        content: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              //We need two textfield
-                                              TextFormField(
-                                                controller: title,
-                                                validator: (value) {
-                                                  if (value!.isEmpty) {
-                                                    return "Title is required";
-                                                  }
-                                                  return null;
-                                                },
-                                                decoration: const InputDecoration(
-                                                  label: Text("Title"),
-                                                ),
-                                              ),
-                                              TextFormField(
-                                                controller: content,
-                                                validator: (value) {
-                                                  if (value!.isEmpty) {
-                                                    return "Content is required";
-                                                  }
-                                                  return null;
-                                                },
-                                                decoration: const InputDecoration(
-                                                  label: Text("Content"),
-                                                ),
-                                              ),
-                                            ]),
-                                      );
-                                    });
-                              },
-                            );
-                          });
-                    }
-                  },
-                ),
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          DateFormat("yMd").format(DateTime.parse(items[index].createdAt)),
+                                          style: const TextStyle(
+                                            color: Colors.grey,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          items[index].noteContent,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                          ),
+                                          maxLines: 3, // Limit the content text to 3 lines
+                                          overflow: TextOverflow.ellipsis, // Add ellipsis if content is too long
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  // Positioned trash icon at bottom right corner
+                                  Positioned(
+                                    right: 8,
+                                    bottom: 8,
+                                    child: IconButton(
+                                      icon: const Icon(
+                                        Icons.delete,
+                                        color: Colors.red,
+                                      ),
+                                      onPressed: () {
+                                        db.deleteNote(items[index].noteId!).whenComplete(() {
+                                          _refresh();
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  }
+                },
               ),
-            ],
-          ),
-        ));
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomAppBar(
+        shape: const CircularNotchedRectangle(),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center, // Center the Row's children
+          children: [
+            Spacer(),
+            IconButton(
+              icon: const Icon(Icons.home),
+              onPressed: () {
+                // Navigate to HomePage
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (context) => const HomePage()),
+                );
+              },
+            ),
+            Spacer(flex: 2), // Use a slightly bigger space between the two icons
+            IconButton(
+              icon: const Icon(Icons.notes),
+              onPressed: () {
+                // Navigate to Notes Page (current page)
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (context) => const Notes()),
+                );
+              },
+            ),
+            Spacer(),
+          ],
+        ),
+      ),
+    );
   }
-  
-  }
+}

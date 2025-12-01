@@ -1,7 +1,7 @@
 class NoteModel {
   final int? noteId;
-  final String noteTitle;
-  final String noteContent;
+  String noteTitle;
+  String noteContent;
   final String createdAt;
 
   NoteModel({
@@ -10,6 +10,15 @@ class NoteModel {
     required this.noteContent,
     required this.createdAt,
   });
+
+  // Menambahkan setter untuk properti yang ingin diubah
+  set setNoteTitle(String title) {
+    noteTitle = title;
+  }
+
+  set setNoteContent(String content) {
+    noteContent = content;
+  }
 
   factory NoteModel.fromMap(Map<String, dynamic> json) => NoteModel(
         noteId: json["noteId"],
